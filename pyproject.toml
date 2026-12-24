@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unified-ledger-sandbox"
+version = "0.1.0"
+description = "Unofficial educational simulation of a multi-currency unified ledger, inspired by the public description of Project Agora. Fictional currencies only."
+readme = "README.en.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.setuptools]
+packages = ["unified_ledger"]
