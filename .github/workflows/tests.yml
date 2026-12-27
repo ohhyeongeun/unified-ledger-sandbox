@@ -12,4 +12,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -t . -v
-      - run: python -m unified_ledger --lang en
+      - run: python -m unified_ledger --lang en --html /tmp/dashboard.html
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --manifest-path rust/Cargo.toml
+      - run: cargo run --release --manifest-path rust/Cargo.toml -- --txs 5000
