@@ -1,0 +1,171 @@
+// Uncompiled experimental stub following anthropics/rattle contract syntax.
+// See rattle/README.md for toolchain disclaimer.
+//
+// Core discrete invariants of Unified Ledger Sandbox:
+// - Minor-unit integer arithmetic (u64) with zero floating-point drift
+// - Conservation of money under Transfer, Mint, Burn, and Atomic PvP Swap
+// - Hold/escrow non-overdraft guarantee
+// - Two-tier eligibility (central bank reserves vs. commercial bank deposits)
+
+// AssetKind: 0 = RESERVE, 1 = DEPOSIT
+// Role:      0 = CENTRAL_BANK, 1 = COMMERCIAL_BANK, 2 = CUSTOMER
+
+#[total]
+#[never_panics]
+pub fn available_balance(balance: u64, held: u64) -> u64
+    requires held <= balance,
+    ensures result + held == balance,
+    ensures result <= balance,
+{
+    balance - held
+}
+
+#[total]
+#[never_panics]
+pub fn place_hold(balance: u64, current_held: u64, lock_amount: u64) -> (bool, u64)
+    requires current_held <= balance,
+    requires lock_amount > 0,
+    ensures result.1 <= balance,
+    ensures result.0 => result.1 == current_held + lock_amount,
+    ensures !result.0 => result.1 == current_held,
+{
+    let avail = balance - current_held;
+    if lock_amount <= avail {
+        (true, current_held + lock_amount)
+    } else {
+        (false, current_held)
+    }
+}
+
+#[total]
+#[never_panics]
+pub fn atomic_transfer(
+    from_bal: u64,
+    to_bal: u64,
+    from_held: u64,
+    amount: u64,
+    max_u64: u64,
+) -> (bool, u64, u64)
+    requires from_held <= from_bal,
+    requires amount > 0,
+    requires to_bal <= max_u64,
+    ensures result.1 >= from_held,
+    ensures result.0 => result.1 == from_bal - amount && result.2 == to_bal + amount,
+    ensures result.0 => result.1 + result.2 == from_bal + to_bal,
+    ensures !result.0 => result.1 == from_bal && result.2 == to_bal,
+{
+    let avail = from_bal - from_held;
+    let room = max_u64 - to_bal;
+    if amount <= avail && amount <= room {
+        (true, from_bal - amount, to_bal + amount)
+    } else {
+        (false, from_bal, to_bal)
+    }
+}
+
+#[total]
+#[never_panics]
+pub fn atomic_mint(
+    to_bal: u64,
+    supply: u64,
+    amount: u64,
+    issuer_authorized: bool,
+    receiver_eligible: bool,
+    max_u64: u64,
+) -> (bool, u64, u64)
+    requires amount > 0,
+    requires to_bal <= supply,
+    requires supply <= max_u64,
+    ensures result.1 <= result.2,
+    ensures result.0 => result.1 == to_bal + amount && result.2 == supply + amount,
+    ensures !result.0 => result.1 == to_bal && result.2 == supply,
+{
+    let room = max_u64 - supply;
+    if issuer_authorized && receiver_eligible && amount <= room {
+        (true, to_bal + amount, supply + amount)
+    } else {
+        (false, to_bal, supply)
+    }
+}
+
+#[total]
+#[never_panics]
+pub fn atomic_burn(
+    holder_bal: u64,
+    holder_held: u64,
+    supply: u64,
+    amount: u64,
+    holder_authorized: bool,
+) -> (bool, u64, u64)
+    requires amount > 0,
+    requires holder_held <= holder_bal,
+    requires holder_bal <= supply,
+    ensures result.1 >= holder_held,
+    ensures result.1 <= result.2,
+    ensures result.0 => result.1 == holder_bal - amount && result.2 == supply - amount,
+    ensures !result.0 => result.1 == holder_bal && result.2 == supply,
+{
+    let avail = holder_bal - holder_held;
+    if holder_authorized && amount <= avail {
+        (true, holder_bal - amount, supply - amount)
+    } else {
+        (false, holder_bal, supply)
+    }
+}
+
+// Atomic PvP (Payment-versus-Payment) two-currency reserve swap.
+// Either BOTH legs settle together, or NEITHER leg moves.
+#[total]
+#[never_panics]
+pub fn pvp_swap(
+    a_ccy1: u64,
+    b_ccy1: u64,
+    a_ccy2: u64,
+    b_ccy2: u64,
+    amt1: u64,
+    amt2: u64,
+    both_authorized: bool,
+    max_u64: u64,
+) -> (bool, u64, u64, u64, u64)
+    requires amt1 > 0 && amt2 > 0,
+    requires b_ccy1 <= max_u64 && a_ccy2 <= max_u64,
+    ensures result.1 + result.2 == a_ccy1 + b_ccy1,
+    ensures result.3 + result.4 == a_ccy2 + b_ccy2,
+    ensures result.0 => result.1 == a_ccy1 - amt1 && result.2 == b_ccy1 + amt1
+                     && result.3 == a_ccy2 + amt2 && result.4 == b_ccy2 - amt2,
+    ensures !result.0 => result.1 == a_ccy1 && result.2 == b_ccy1
+                      && result.3 == a_ccy2 && result.4 == b_ccy2,
+{
+    let ok1 = amt1 <= a_ccy1 && amt1 <= (max_u64 - b_ccy1);
+    let ok2 = amt2 <= b_ccy2 && amt2 <= (max_u64 - a_ccy2);
+    if both_authorized && ok1 && ok2 {
+        (true, a_ccy1 - amt1, b_ccy1 + amt1, a_ccy2 + amt2, b_ccy2 - amt2)
+    } else {
+        (false, a_ccy1, b_ccy1, a_ccy2, b_ccy2)
+    }
+}
+
+// Two-tier monetary architecture eligibility predicate:
+// - RESERVE (0): only COMMERCIAL_BANK (1) with central-bank reserve_access
+// - DEPOSIT (1): only CUSTOMER (2) who banks with the issuing commercial bank
+#[total]
+#[never_panics]
+pub fn two_tier_eligible(
+    asset_kind: u8,
+    holder_role: u8,
+    has_reserve_access: bool,
+    is_customer_of_issuer: bool,
+) -> bool
+    requires asset_kind <= 1,
+    requires holder_role <= 2,
+    ensures asset_kind == 0 && holder_role == 2 => !result,
+    ensures asset_kind == 1 && holder_role != 2 => !result,
+    ensures asset_kind == 0 => result == (holder_role == 1 && has_reserve_access),
+    ensures asset_kind == 1 => result == (holder_role == 2 && is_customer_of_issuer),
+{
+    if asset_kind == 0 {
+        holder_role == 1 && has_reserve_access
+    } else {
+        holder_role == 2 && is_customer_of_issuer
+    }
+}

@@ -1,0 +1,19 @@
+-- Uncompiled experimental AnTT specification stub for Unified Ledger Sandbox.
+
+module UnifiedLedger.Specs
+
+-- Invariant 1: Transfer conservation
+prop transfer_conserves_total (a b a' b' : Nat) : Prop :=
+  a' + b' = a + b
+
+-- Invariant 2: Hold never exceeds balance
+prop hold_bounded (bal held : Nat) : Prop :=
+  held <= bal
+
+-- Invariant 3: Atomic PvP conserves both currencies simultaneously
+prop pvp_conserves_both (a1 b1 a2 b2 a1' b1' a2' b2' : Nat) : Prop :=
+  (a1' + b1' = a1 + b1) /\ (a2' + b2' = a2 + b2)
+
+-- Invariant 4: Two-tier boundary (customers cannot hold reserves)
+prop customer_never_holds_reserve (asset_kind holder_role : Nat) (eligible : Bool) : Prop :=
+  (asset_kind = 0 /\ holder_role = 2) -> eligible = false
