@@ -101,7 +101,7 @@ TEXT = {
 }
 
 
-def run(lang: str = "ko") -> None:
+def run(lang: str = "ko", html_out: str | None = None) -> None:
     t = TEXT[lang]
     out = print
 
@@ -230,13 +230,20 @@ def run(lang: str = "ko") -> None:
     L.log[3] = original.__class__(**{**original.__dict__, "memo": "edited"})
     out("  " + t["tamper"].format(ok=L.verify_log()))
     L.log[3] = original
+    if html_out:
+        from .web_ui import write_dashboard
+
+        path = write_dashboard(L, html_out)
+        out(f"  Dashboard exported: {path}")
     out("\n" + t["done"])
 
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--lang", choices=sorted(TEXT), default="ko")
-    run(parser.parse_args(argv).lang)
+    parser.add_argument("--html", dest="html_out", default=None, help="Export interactive HTML audit dashboard")
+    args = parser.parse_args(argv)
+    run(args.lang, html_out=args.html_out)
 
 
 if __name__ == "__main__":

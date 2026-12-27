@@ -1,0 +1,10 @@
+-- Uncompiled experimental AnTT proof skeleton for Unified Ledger Sandbox.
+
+module UnifiedLedger.Proofs
+
+import UnifiedLedger.Specs
+
+-- Proof obligation 1: atomic_transfer preserves total balance and hold bound.
+-- Proof obligation 2: atomic_mint / atomic_burn preserve (holder_bal <= supply).
+-- Proof obligation 3: pvp_swap is all-or-nothing and conserves both currencies.
+-- Proof obligation 4: two_tier_eligible enforces reserve/deposit segregation.
