@@ -24,7 +24,7 @@ async def lifespan(app):
         app.state.bridge.db.close()
 
 
-app = FastAPI(title="Ledger Bridge", version="0.5.0", lifespan=lifespan)
+app = FastAPI(title="Ledger Bridge", version="0.6.0", lifespan=lifespan)
 
 
 @app.post("/payments")
@@ -66,3 +66,15 @@ async def lake():
         raise HTTPException(409, "configure MinIO and submit events")
     from stack.lake import export
     return export(app.state.bridge)
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=2, max_length=240)
+
+
+@app.post("/context")
+async def context(request: Question):
+    from stack.retrieval import retrieve
+    if not os.getenv("QDRANT"):
+        raise HTTPException(503, "retrieval disabled")
+    return {"summary": await summary(), "sources": retrieve(request.question)}

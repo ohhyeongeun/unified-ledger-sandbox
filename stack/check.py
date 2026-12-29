@@ -29,3 +29,9 @@ class Integration(unittest.TestCase):
         table, data = parquet(b)
         self.assertTrue(pq.read_table(io.BytesIO(data)).equals(table))
         self.assertEqual(table["received"][0].as_py(), 14820)
+
+    def test_ranking(self):
+        from stack.retrieval import DOCS, vector
+        for i, word in enumerate(["대사", "거절", "중복", "이상치", "환율"]):
+            scores = [sum(x*y for x, y in zip(vector(word), vector(doc))) for doc in DOCS]
+            self.assertEqual(scores.index(max(scores)), i)
