@@ -22,6 +22,7 @@ bash stack/verify.sh
 ```bash
 export LAB_PASS=$(openssl rand -hex 16)
 docker compose -f stack/compose.yml build api
+docker compose -f stack/compose.yml pull minio || docker build -f stack/Minio.Dockerfile -t quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z stack
 docker compose -f stack/compose.yml up -d
 docker compose -f stack/compose.yml exec ollama ollama pull qwen2.5:0.5b
 url=http://127.0.0.1:18080
@@ -59,3 +60,19 @@ curl -fsS -H 'Content-Type: application/json' -d '{"question":"reconciliation: h
 - 대사 불일치 시 입력을 중단하고 SQLite와 PostgreSQL의 요청 ID, 수취액, 거래 해시를 비교한다. 원본을 보존한 채 가상 세계와 환율 버전을 확인한다. 원장을 초기화하고 기존 파생 DB를 섞지 않는다.
 - 검색은 작은 문서 집합에서 어휘가 일치하는 질문에 적합하다. 모델 생성문은 오류가 있을 수 있다. 결제 판단에는 사용하지 않는다.
 - 처리량 측정은 단일 클라이언트가 100 LUMA를 300회 순차 결제하는 구간이다. 이미지 준비, /sync 이후 처리, 분석 시간은 제외한다. 전체 시스템의 최대 처리량이나 운영 SLA로 해석하지 않는다.
+
+## 2026-12-29 통합 실행 기록
+
+[검증 로그](https://github.com/ohhyeongeun/unified-ledger-sandbox/actions/runs/52505211044) · [기존 테스트](https://github.com/ohhyeongeun/unified-ledger-sandbox/actions/runs/52505211037) · [실행 코드](https://github.com/ohhyeongeun/unified-ledger-sandbox/commit/5aace56660afc97fea176d3971d6d213e5081754)
+
+| 검증 대상 | 관찰 결과 |
+|---|---|
+| 원장과 API | Python 3.10 및 3.13에서 각 36개, Rust 5개, 추가 통합 단위 테스트 5개 통과 |
+| Docker 단일 클라이언트 | 300건, 초당 248.96건, 중앙값 3.74 ms, p95 6.60 ms |
+| 재시작 후 대사 | 30,000 LUMA 송금, 4,446,000 NIMB 수취, 거절 0건, 대사 일치 |
+| PostgreSQL, Redis, Kafka | 원장과 투영 테이블 비교 통과, 캐시 응답 일치, 감사 테이블 300건 |
+| MinIO | Quay 인증 오류 후 지정한 릴리스 소스 빌드 성공. Parquet 15,147바이트, 300행 재조회 일치 |
+| 모니터링 | Prometheus 대사 지표 1, Grafana 패널 6개 등록 |
+| Qdrant 및 Ollama | 운영 문서 2개 검색, Qwen2.5 0.5B가 44토큰 생성. 결제 300건 및 거절 0건 응답 확인 |
+
+단일 실행의 관측값이다. 전체 회계 정확성이나 모델의 일반적인 답변 품질은 평가하지 않았다.
