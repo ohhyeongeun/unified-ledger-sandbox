@@ -35,3 +35,13 @@ class Integration(unittest.TestCase):
         for i, word in enumerate(["대사", "거절", "중복", "이상치", "환율"]):
             scores = [sum(x*y for x, y in zip(vector(word), vector(doc))) for doc in DOCS]
             self.assertEqual(scores.index(max(scores)), i)
+
+    def test_channels(self):
+        import json
+        with TestClient(app) as c:
+            for channel, payload in [("mci", json.dumps(EVENT)), ("eai", "one,exporter,10000"),
+                                     ("fep", "one".ljust(12)+"E000000010000")]:
+                r = c.post("/channels/"+channel, json={"payload": payload})
+                self.assertEqual(r.json()["duplicate"], channel != "mci")
+            self.assertEqual(c.post("/channels/fep", json={"payload": "x"}).status_code, 422)
+            self.assertEqual(c.get("/summary").json()["settled"], 1)

@@ -24,7 +24,7 @@ async def lifespan(app):
         app.state.bridge.db.close()
 
 
-app = FastAPI(title="Ledger Bridge", version="0.7.0", lifespan=lifespan)
+app = FastAPI(title="Ledger Bridge", version="0.8.0", lifespan=lifespan)
 
 
 @app.post("/payments")
@@ -103,3 +103,33 @@ async def analyze(request: Question):
     answer = response.json()
     return {**evidence, "model": model, "analysis": answer["response"],
             "generated_tokens": answer.get("eval_count")}
+
+
+class Envelope(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    payload: str = Field(max_length=512)
+
+
+@app.post("/channels/{channel}")
+async def adapt(channel: str, envelope: Envelope):
+    """Fictional EAI CSV, MCI JSON and FEP fixed-width messages."""
+    import re
+    from pydantic import ValidationError
+    raw = envelope.payload
+    try:
+        if channel == "mci":
+            return await pay(Payment.model_validate_json(raw))
+        if channel == "eai":
+            key, recipient, amount = raw.split(",")
+        elif channel == "fep" and len(raw) == 25:
+            key = raw[:12].rstrip(" ")
+            recipient = {"E": "exporter", "P": "pending", "B": "blocked"}[raw[12]]
+            amount = raw[13:]
+        else:
+            raise ValueError()
+        if not re.fullmatch("[0-9]{1,13}", amount):
+            raise ValueError()
+        payment = Payment(id=key, recipient=recipient, minor=int(amount))
+    except (ValueError, KeyError, ValidationError):
+        raise HTTPException(422, "invalid channel message")
+    return await pay(payment)
