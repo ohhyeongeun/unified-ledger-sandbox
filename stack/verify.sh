@@ -9,6 +9,9 @@ cleanup() {
 }
 trap cleanup EXIT
 dc build api
+if ! dc pull minio; then
+  docker build -f stack/Minio.Dockerfile -t quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z stack
+fi
 dc up -d
 url=http://127.0.0.1:18080
 curl -fsS --retry 12 --retry-all-errors --retry-delay 3 "$url/summary"

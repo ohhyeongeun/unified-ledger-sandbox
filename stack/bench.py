@@ -24,5 +24,5 @@ def bench(client, n=300):
 
 
 if __name__ == "__main__":
-    with httpx.Client(base_url="http://127.0.0.1:18080", timeout=30) as client:
+    with httpx.Client(trust_env=False, base_url="http://127.0.0.1:18080", timeout=30) as client:
         bench(client)
