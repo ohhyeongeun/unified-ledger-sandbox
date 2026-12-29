@@ -24,7 +24,7 @@ async def lifespan(app):
         app.state.bridge.db.close()
 
 
-app = FastAPI(title="Ledger Bridge", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Ledger Bridge", version="0.3.0", lifespan=lifespan)
 
 
 @app.post("/payments")
@@ -38,3 +38,23 @@ async def pay(event: Payment):
 @app.get("/summary")
 async def summary():
     return app.state.bridge.report()
+
+
+@app.post("/sync")
+async def project():
+    if not os.getenv("PG_DSN"):
+        raise HTTPException(503, "projection disabled")
+    from stack.projection import sync
+    return sync(app.state.bridge)
+
+
+@app.get("/cache")
+async def cached():
+    if not os.getenv("CACHE_URL"):
+        raise HTTPException(503, "cache disabled")
+    import json
+    import redis
+    raw = redis.Redis.from_url(os.environ["CACHE_URL"], socket_timeout=3).get("bridge:summary")
+    if raw is None:
+        raise HTTPException(404, "refresh via /sync")
+    return json.loads(raw)
