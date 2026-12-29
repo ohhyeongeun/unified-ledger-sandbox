@@ -24,7 +24,7 @@ async def lifespan(app):
         app.state.bridge.db.close()
 
 
-app = FastAPI(title="Ledger Bridge", version="0.6.0", lifespan=lifespan)
+app = FastAPI(title="Ledger Bridge", version="0.7.0", lifespan=lifespan)
 
 
 @app.post("/payments")
@@ -78,3 +78,28 @@ async def context(request: Question):
     if not os.getenv("QDRANT"):
         raise HTTPException(503, "retrieval disabled")
     return {"summary": await summary(), "sources": retrieve(request.question)}
+
+
+@app.post("/analyze")
+async def analyze(request: Question):
+    import httpx
+    import json
+    if not os.getenv("OLLAMA"):
+        raise HTTPException(503, "model disabled")
+    evidence = await context(request)
+    if not evidence["summary"]["reconciled"]:
+        raise HTTPException(409, "reconcile first")
+    prompt = ("Explain the fictional ledger in two sentences using only this evidence. "
+              "Do not suggest transactions. Quote the settled count.\n" +
+              json.dumps(evidence, ensure_ascii=False) + "\nQuestion: " + request.question)
+    model = os.getenv("MODEL", "qwen2.5:0.5b")
+    async with httpx.AsyncClient(timeout=180) as client:
+        response = await client.post(os.environ["OLLAMA"] + "/api/generate", json={
+            "model": model, "prompt": prompt, "stream": False,
+            "options": {"temperature": 0, "num_predict": 96, "num_ctx": 2048}
+        })
+    if response.is_error or not response.json().get("response", "").strip():
+        raise HTTPException(502, "model did not return text")
+    answer = response.json()
+    return {**evidence, "model": model, "analysis": answer["response"],
+            "generated_tokens": answer.get("eval_count")}
