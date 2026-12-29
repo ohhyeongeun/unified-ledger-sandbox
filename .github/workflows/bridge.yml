@@ -1,0 +1,17 @@
+name: Bridge integration
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r stack/requirements.txt
+      - run: python -m unittest stack.check -v
+      - run: bash stack/verify.sh
+        if: hashFiles('stack/verify.sh') != ''

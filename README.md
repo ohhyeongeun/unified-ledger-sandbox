@@ -12,6 +12,8 @@
 
 ## AI 도구 연계 실습
 
+[Ledger Bridge v1.0 실행 가이드](stack/README.md)에서 FastAPI·PostgreSQL·Redis·Kafka·MinIO·Qdrant·Ollama·Grafana 연동과 Docker Compose 검증을 실행할 수 있습니다. 아래 기본 데모는 추가 패키지 없이 실행됩니다.
+
 [Ledger Bridge](ledger_bridge/README.md)에서 실시간 입력과 배치 파일을 같은 원장에 연결하고, SQLite 대사 결과를 읽기 전용 MCP 도구로 조회할 수 있습니다. `python -m ledger_bridge demo`로 실행하세요.
 
 ## 배경
