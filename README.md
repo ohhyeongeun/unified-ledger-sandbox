@@ -10,6 +10,10 @@
 국경 간 지급이 어떻게 한 번에(원자적으로) 결제될 수 있는지 직접 돌려 볼 수 있는 파이썬 모형입니다.
 외부 라이브러리 없이 표준 라이브러리만 씁니다.
 
+## AI 도구 연계 실습
+
+[Ledger Bridge](ledger_bridge/README.md)에서 실시간 입력과 배치 파일을 같은 원장에 연결하고, SQLite 대사 결과를 읽기 전용 MCP 도구로 조회할 수 있습니다. `python -m ledger_bridge demo`로 실행하세요.
+
 ## 배경
 
 - 신현송 현 한국은행 총재는 BIS 경제보좌관 겸 조사국장이던 2023년 6월 연설 「A blueprint for the future monetary system」에서,

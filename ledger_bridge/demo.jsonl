@@ -1,0 +1,9 @@
+{"id":"A1","recipient":"exporter","minor":10000}
+{"id":"B2","recipient":"exporter","minor":11000}
+{"id":"B3","recipient":"exporter","minor":9500}
+{"id":"B4","recipient":"exporter","minor":10500}
+{"id":"B5","recipient":"exporter","minor":250000}
+{"id":"B6","recipient":"pending","minor":12000}
+{"id":"B7","recipient":"blocked","minor":13000}
+{"id":"A1","recipient":"exporter","minor":9999}
+{"id":"B8","recipient":"exporter","minor":-100}
