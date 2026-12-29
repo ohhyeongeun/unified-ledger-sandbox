@@ -45,3 +45,13 @@ class Integration(unittest.TestCase):
                 self.assertEqual(r.json()["duplicate"], channel != "mci")
             self.assertEqual(c.post("/channels/fep", json={"payload": "x"}).status_code, 422)
             self.assertEqual(c.get("/summary").json()["settled"], 1)
+
+    def test_restore(self):
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as root, patch.dict("os.environ", BRIDGE_DB=root+"/test.db"):
+            with TestClient(app) as c:
+                c.post("/payments", json=EVENT)
+            with TestClient(app) as c:
+                self.assertTrue(c.post("/payments", json=EVENT).json()["duplicate"])
+                self.assertIn("bridge_reconciled 1", c.get("/metrics").text)

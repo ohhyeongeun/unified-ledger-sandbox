@@ -24,7 +24,7 @@ async def lifespan(app):
         app.state.bridge.db.close()
 
 
-app = FastAPI(title="Ledger Bridge", version="0.8.0", lifespan=lifespan)
+app = FastAPI(title="Ledger Bridge", version="0.9.0", lifespan=lifespan)
 
 
 @app.post("/payments")
@@ -133,3 +133,11 @@ async def adapt(channel: str, envelope: Envelope):
     except (ValueError, KeyError, ValidationError):
         raise HTTPException(422, "invalid channel message")
     return await pay(payment)
+
+
+@app.get("/metrics")
+async def metrics():
+    from fastapi.responses import PlainTextResponse
+    report = await summary()
+    lines = [f"bridge_{name.lower()} {int(value)}" for name, value in report.items()]
+    return PlainTextResponse("\n".join(lines)+"\n")
