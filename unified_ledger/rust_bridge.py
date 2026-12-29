@@ -6,6 +6,7 @@ exposes high-speed native benchmark execution with graceful fallback.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -15,12 +16,17 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 def find_rust_binary() -> Path | None:
     """Locate the compiled `unified-ledger-rs` binary if available."""
-    for rel in ("rust/target/release/unified-ledger-rs", "rust/target/debug/unified-ledger-rs"):
-        cand = _REPO_ROOT / rel
-        if cand.is_file():
-            return cand
-    found = shutil.which("unified-ledger-rs")
-    return Path(found) if found else None
+    exe_names = ("unified-ledger-rs.exe", "unified-ledger-rs") if os.name == "nt" else ("unified-ledger-rs",)
+    for profile in ("release", "debug"):
+        for name in exe_names:
+            cand = _REPO_ROOT / "rust" / "target" / profile / name
+            if cand.is_file():
+                return cand
+    for name in exe_names:
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    return None
 
 
 def is_rust_available() -> bool:
@@ -39,5 +45,6 @@ def run_rust_benchmark(txs: int = 20_000) -> str:
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     return proc.stdout.strip()
