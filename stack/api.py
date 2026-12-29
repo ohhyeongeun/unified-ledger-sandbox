@@ -24,7 +24,7 @@ async def lifespan(app):
         app.state.bridge.db.close()
 
 
-app = FastAPI(title="Ledger Bridge", version="0.9.0", lifespan=lifespan)
+app = FastAPI(title="Ledger Bridge", version="1.0.0", lifespan=lifespan)
 
 
 @app.post("/payments")
