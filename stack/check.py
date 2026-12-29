@@ -15,3 +15,17 @@ class Integration(unittest.TestCase):
             self.assertEqual(c.post("/payments", json=dict(EVENT, minor=1)).status_code, 409)
             self.assertEqual(c.post("/payments", json=dict(EVENT, minor=True)).status_code, 422)
             self.assertTrue(c.get("/summary").json()["reconciled"])
+
+    def test_parquet(self):
+        import io
+        import pyarrow.parquet as pq
+        from stack.lake import parquet
+        with TestClient(app) as c:
+            c.post("/payments", json=EVENT)
+        from ledger_bridge import Bridge
+        b = Bridge()
+        self.addCleanup(b.db.close)
+        b.submit(EVENT)
+        table, data = parquet(b)
+        self.assertTrue(pq.read_table(io.BytesIO(data)).equals(table))
+        self.assertEqual(table["received"][0].as_py(), 14820)

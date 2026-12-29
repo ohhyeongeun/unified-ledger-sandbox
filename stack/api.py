@@ -24,7 +24,7 @@ async def lifespan(app):
         app.state.bridge.db.close()
 
 
-app = FastAPI(title="Ledger Bridge", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Ledger Bridge", version="0.5.0", lifespan=lifespan)
 
 
 @app.post("/payments")
@@ -58,3 +58,11 @@ async def cached():
     if raw is None:
         raise HTTPException(404, "refresh via /sync")
     return json.loads(raw)
+
+
+@app.post("/export")
+async def lake():
+    if not os.getenv("MINIO_HOST") or not app.state.bridge.count:
+        raise HTTPException(409, "configure MinIO and submit events")
+    from stack.lake import export
+    return export(app.state.bridge)
